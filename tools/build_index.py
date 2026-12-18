@@ -26,6 +26,7 @@ for name in sorted(os.listdir(TESTS)):
         'title': t['title'],
         'cat': meta.get('cat', 'other'),
         'exam': meta.get('exam', ''),
+        'examId': meta.get('examId', ''),
         'type': meta.get('type', 'full'),
         'free': meta.get('free', True),
         'level': meta.get('level', ''),

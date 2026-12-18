@@ -9,7 +9,8 @@
   "exam": "UPSC CSE Prelims",
   "type": "full",
   "free": true,
-  "level": "Sample"
+  "level": "Sample",
+  "examId": "upsc-cse"
  },
  "duration": 12,
  "sectionwise": false,

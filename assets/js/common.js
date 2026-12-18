@@ -248,30 +248,116 @@
     return out;
   };
 
+  /* ---------- extra strings and exam catalogue ---------- */
+  G.addStr = function (lang, obj) { for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) STR[lang][k] = obj[k]; };
+  G.loadExams = function () {
+    return Promise.all([G.fetchJSON('data/categories.json'), G.fetchJSON('data/exams.json'), G.fetchJSON('data/index.json')]).then(function (r) {
+      var d = r[1]; d.categories = r[0].categories; d.tests = r[2].tests; d.byId = {};
+      d.exams.forEach(function (e) { d.byId[e.id] = e; });
+      return d;
+    });
+  };
+  G.catOf = function (d, id) { for (var i = 0; i < d.categories.length; i++) if (d.categories[i].id === id) return d.categories[i]; return null; };
+  G.examsIn = function (d, cat) { return d.exams.filter(function (e) { return e.cat === cat || (e.also && e.also.indexOf(cat) >= 0); }); };
+  G.testsFor = function (d, examId) { return d.tests.filter(function (t) { return t.examId === examId; }); };
+  G.logo = function (d, e, size) {
+    var c = G.catOf(d, e.cat), name = e.n.en.replace(/[^A-Za-z0-9 &]/g, '').split(' ');
+    var txt = name[0].length <= 6 ? name[0] : name[0].slice(0, 5);
+    if (name.length > 1 && txt.length <= 3 && name[1]) txt += ' ' + name[1].slice(0, 4);
+    return '<span class="logo ' + (size || '') + '" style="--c:' + (c ? c.color : '#2563eb') + '" aria-hidden="true">' + G.esc(txt) + '</span>';
+  };
+  G.examUrl = function (id) { return 'exam-info.html?e=' + encodeURIComponent(id); };
+
   /* ---------- page chrome ---------- */
+  var cfg = window.GS_CONFIG || {};
   G.chrome = function (active) {
-    var h = document.getElementById('site-header'), f = document.getElementById('site-footer');
+    var h = document.getElementById('site-header'), f = document.getElementById('site-footer'), data = null;
+    var load = function () { return G.loadExams().then(function (d) { data = d; return d; }); };
     if (h) {
       h.innerHTML =
         '<a class="skip" href="#main" data-i18n="skip"></a>' +
-        '<div class="bar"><a class="brand" href="index.html" aria-label="GS Mock Test"><span class="brand-mark" aria-hidden="true">GS</span><span class="brand-name" data-i18n="brand"></span></a>' +
+        '<div class="bar"><a class="brand" href="index.html" aria-label="' + G.esc(cfg.siteName || 'GS Mock Test') + '"><span class="brand-mark" aria-hidden="true">GS</span><span class="brand-name" data-i18n="brand"></span></a>' +
         '<nav class="nav" id="nav" aria-label="Main">' +
         '<a href="index.html" data-nav="home" data-i18n="nav_home"></a>' +
+        '<button type="button" class="navbtn" id="examsBtn" aria-expanded="false" aria-controls="mega" data-i18n="nav_exams"></button>' +
+        '<a href="exams.html" data-nav="exams" class="only-m" data-i18n="nav_allexams"></a>' +
+        '<a href="test-series.html" data-nav="series" data-i18n="nav_series"></a>' +
         '<a href="tests.html" data-nav="tests" data-i18n="nav_tests"></a>' +
+        '<a href="quiz.html" data-nav="quiz" data-i18n="nav_quiz"></a>' +
+        '<a href="notes.html" data-nav="notes" data-i18n="nav_notes"></a>' +
         '<a href="attempts.html" data-nav="attempts" data-i18n="nav_attempts"></a></nav>' +
+        '<div class="hsearch" id="hsearch"><input type="search" id="hq" autocomplete="off" data-i18n-ph="hsearch_ph" data-i18n-label="hsearch_ph"><div class="sugg" id="hsugg" hidden></div></div>' +
         '<div class="lang" role="group" aria-label="Language"><button type="button" data-lang-btn="en">EN</button><button type="button" data-lang-btn="hi">हिं</button></div>' +
-        '<button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button></div>';
+        '<button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button></div>' +
+        '<div class="mega" id="mega"><div class="mega-in"><div class="mega-cats" id="megaCats" role="tablist"></div><div class="mega-list" id="megaList"></div></div></div>';
       var cur = h.querySelector('[data-nav="' + active + '"]'); if (cur) cur.setAttribute('aria-current', 'page');
+      var megaCat = 'ssc';
+      var paintMega = function () {
+        if (!data) return;
+        var cats = data.categories.filter(function (c) { return G.examsIn(data, c.id).length; });
+        document.getElementById('megaCats').innerHTML = cats.map(function (c) {
+          return '<button type="button" role="tab" data-mcat="' + c.id + '" aria-selected="' + (c.id === megaCat ? 'true' : 'false') + '">' + G.esc(G.pick(c.name)) + '<small>' + G.examsIn(data, c.id).length + '</small></button>';
+        }).join('');
+        var c = G.catOf(data, megaCat), list = G.examsIn(data, megaCat);
+        document.getElementById('megaList').innerHTML = '<h3>' + G.esc(G.pick(c.name)) + '</h3><div class="mega-grid">' +
+          list.map(function (e) { return '<a href="' + G.examUrl(e.id) + '">' + G.esc(G.pick(e.n)) + '</a>'; }).join('') +
+          '</div><a class="mega-all" href="exams.html?cat=' + c.id + '">' + G.t('view_all_cat') + ' &rarr;</a>';
+      };
+      var closeMega = function () { h.classList.remove('mega-open'); var b = document.getElementById('examsBtn'); if (b) b.setAttribute('aria-expanded', 'false'); };
       h.addEventListener('click', function (e) {
         var b = e.target.closest('[data-lang-btn]'); if (b) { G.setLang(b.getAttribute('data-lang-btn')); return; }
-        if (e.target.closest('#burger')) { var open = h.classList.toggle('open'); e.target.closest('#burger').setAttribute('aria-expanded', open ? 'true' : 'false'); }
+        if (e.target.closest('#burger')) { var open = h.classList.toggle('open'); e.target.closest('#burger').setAttribute('aria-expanded', open ? 'true' : 'false'); return; }
+        var mc = e.target.closest('[data-mcat]'); if (mc) { megaCat = mc.getAttribute('data-mcat'); paintMega(); return; }
+        if (e.target.closest('#examsBtn')) {
+          var o = !h.classList.contains('mega-open');
+          if (o) { load().then(paintMega); h.classList.add('mega-open'); } else closeMega();
+          document.getElementById('examsBtn').setAttribute('aria-expanded', o ? 'true' : 'false');
+        }
       });
+      document.addEventListener('click', function (e) { if (!h.contains(e.target)) { closeMega(); var s = document.getElementById('hsugg'); if (s) s.hidden = true; } });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMega(); });
+      document.addEventListener('gs:lang', paintMega);
+      G.bindSearch(document.getElementById('hq'), document.getElementById('hsugg'), load);
     }
     if (f) {
-      f.innerHTML = '<div class="wrap foot"><p class="foot-brand"><span class="brand-mark" aria-hidden="true">GS</span> <span data-i18n="brand"></span></p>' +
-        '<p data-i18n="foot_note"></p><p class="foot-local" data-i18n="foot_local"></p></div>';
+      f.innerHTML = '<div class="fgrid"><div><p class="foot-brand"><span class="brand-mark" aria-hidden="true">GS</span> <span data-i18n="brand"></span></p><p data-i18n="foot_tag"></p></div>' +
+        '<div id="fcat1"></div><div id="fcat2"></div>' +
+        '<div><h4 data-i18n="foot_res"></h4><ul><li><a href="exams.html" data-i18n="nav_allexams"></a></li><li><a href="tests.html" data-i18n="nav_tests"></a></li><li><a href="test-series.html" data-i18n="nav_series"></a></li><li><a href="quiz.html" data-i18n="nav_quiz"></a></li><li><a href="notes.html" data-i18n="nav_notes"></a></li><li><a href="attempts.html" data-i18n="nav_attempts"></a></li></ul></div>' +
+        '<div><h4 data-i18n="foot_company"></h4><ul><li><a href="about.html" data-i18n="p_about"></a></li><li><a href="contact.html" data-i18n="p_contact"></a></li><li><a href="privacy.html" data-i18n="p_privacy"></a></li><li><a href="terms.html" data-i18n="p_terms"></a></li><li><a href="disclaimer.html" data-i18n="p_disclaimer"></a></li></ul></div></div>' +
+        '<div class="fbase"><p data-i18n="foot_note"></p><p data-i18n="foot_local"></p></div>';
+      var paintFoot = function (d) {
+        var cats = d.categories.filter(function (c) { return G.examsIn(d, c.id).length; });
+        var col = function (arr) { return arr.map(function (c) {
+          var top = G.examsIn(d, c.id).filter(function (e) { return e.pop; }).slice(0, 5);
+          return '<h4><a href="exams.html?cat=' + c.id + '">' + G.esc(G.pick(c.name)) + '</a></h4><ul style="margin-bottom:14px">' + top.map(function (e) { return '<li><a href="' + G.examUrl(e.id) + '">' + G.esc(G.pick(e.n)) + '</a></li>'; }).join('') + '</ul>'; }).join(''); };
+        document.getElementById('fcat1').innerHTML = col(cats.slice(0, 3));
+        document.getElementById('fcat2').innerHTML = col(cats.slice(3, 6));
+      };
+      G.loadExams().then(function (d) { data = d; paintFoot(d); document.addEventListener('gs:lang', function () { paintFoot(d); }); }).catch(function () {});
     }
     document.documentElement.lang = G.lang;
     G.applyI18n();
+  };
+
+  /* search box with suggestions (exams and tests) */
+  G.bindSearch = function (input, box, loader, opts) {
+    if (!input || !box) return;
+    var run = function () {
+      var q = input.value.trim().toLowerCase();
+      if (!q) { box.hidden = true; return; }
+      loader().then(function (d) {
+        var w = q.split(/\s+/), hit = function (s) { s = s.toLowerCase(); for (var i = 0; i < w.length; i++) if (s.indexOf(w[i]) < 0) return false; return true; };
+        var ex = d.exams.filter(function (e) { return hit(e.n.en + ' ' + e.n.hi + ' ' + e.full + ' ' + e.id.replace(/-/g, ' ')); }).slice(0, 7);
+        var ts = d.tests.filter(function (t) { return hit(t.title.en + ' ' + (t.title.hi || '') + ' ' + t.exam); }).slice(0, 4);
+        var out = '';
+        if (ex.length) out += '<h4>' + G.t('nav_exams') + '</h4>' + ex.map(function (e) { return '<a href="' + G.examUrl(e.id) + '"><span>' + G.esc(G.pick(e.n)) + '</span><small>' + G.esc(G.pick(G.catOf(d, e.cat).name)) + '</small></a>'; }).join('');
+        if (ts.length) out += '<h4>' + G.t('nav_tests') + '</h4>' + ts.map(function (t) { return '<a href="exam.html?t=' + encodeURIComponent(t.id) + '"><span>' + G.esc(G.pick(t.title)) + '</span><small>' + t.questions + ' ' + G.t('q_short') + '</small></a>'; }).join('');
+        box.innerHTML = out || '<a href="exams.html?q=' + encodeURIComponent(input.value.trim()) + '"><span>' + G.t('no_match') + '</span></a>';
+        box.hidden = false;
+      }).catch(function () {});
+    };
+    input.addEventListener('input', run);
+    input.addEventListener('focus', run);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var a = box.querySelector('a'); if (a) location.href = a.getAttribute('href'); } });
   };
 })();

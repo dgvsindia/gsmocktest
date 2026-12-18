@@ -16,7 +16,7 @@
   }
   function chips() {
     var cc = document.getElementById('catChips'), tc = document.getElementById('typeChips');
-    cc.innerHTML = chip(G.t('all'), '', !F.cat, 'cat') + cat.categories.map(function (k) { return chip(G.pick(k.name), k.id, F.cat === k.id, 'cat'); }).join('');
+    cc.innerHTML = chip(G.t('all'), '', !F.cat, 'cat') + cat.categories.filter(function (k) { return cat.tests.some(function (t) { return t.cat === k.id; }); }).map(function (k) { return chip(G.pick(k.name), k.id, F.cat === k.id, 'cat'); }).join('');
     tc.innerHTML = chip(G.t('all'), '', !F.type, 'type') +
       [['full', G.t('full')], ['sectional', G.t('sectional')], ['practice', G.t('practice')]].map(function (t) { return chip(t[1], t[0], F.type === t[0], 'type'); }).join('');
   }

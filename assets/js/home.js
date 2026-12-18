@@ -47,40 +47,31 @@
     demoPaint();
   }
 
-  /* ---------- catalog ---------- */
-  function countFor(tests, id) { return tests.filter(function (t) { return t.cat === id; }).length; }
-
-  function renderIndex(c) {
-    var ul = document.getElementById('examIndex'); if (!ul) return;
-    ul.innerHTML = c.categories.map(function (k) {
-      var n = countFor(c.tests, k.id);
-      var label = n === 0 ? G.t('tests_soon') : n === 1 ? G.t('tests_count1') : G.t('tests_count', { n: n });
-      return '<li><a class="ix-row" href="tests.html?cat=' + encodeURIComponent(k.id) + '"><span class="ix-tag" aria-hidden="true">' + G.esc(k.icon) + '</span>' +
-        '<span><span class="ix-name">' + G.esc(G.pick(k.name)) + '</span><span class="ix-sub">' + G.esc(k.exams) + '</span></span>' +
-        '<span class="ix-count' + (n ? '' : ' soon') + '">' + label + '</span></a></li>';
-    }).join('');
+  /* ---------- catalogue ---------- */
+  var data = null, tab = 'ssc';
+  function stats(d) {
+    var qs = d.tests.reduce(function (a, t) { return a + t.questions; }, 0);
+    var cats = d.categories.filter(function (c) { return G.examsIn(d, c.id).length; }).length;
+    document.getElementById('stats').innerHTML = [[d.exams.length, 'stat_exams'], [cats, 'stat_cats'], [d.tests.length, 'stat_tests'], [qs, 'stat_qs']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + G.t(x[1]) + '</span></div>'; }).join('');
   }
-  function renderLatest(c) {
-    var box = document.getElementById('latest'); if (!box) return;
-    var list = c.tests.slice(0, 6);
-    box.innerHTML = '<div class="trow head" role="row"><span>' + G.t('th_test') + '</span><span>' + G.t('th_q') + '</span><span>' + G.t('th_min') + '</span><span>' + G.t('th_marks') + '</span><span></span></div>' +
-      list.map(function (t) {
-        var run = G.session.get(t.id);
-        return '<div class="trow"><div><div class="t-title">' + G.esc(G.pick(t.title)) + '</div>' +
-          '<div class="t-meta">' + (t.free ? '<span class="badge free">' + G.t('free') + '</span>' : '') + '<span>' + G.esc(t.exam) + '</span><span class="badge">' + G.typeLabel(t.type) + '</span></div>' +
-          '<div class="t-sub">' + t.questions + ' ' + G.t('q_short') + ', ' + t.minutes + ' ' + G.t('min_short') + ', ' + G.num(t.marks) + ' ' + G.t('marks_short') + '</div></div>' +
-          '<span class="t-num">' + t.questions + '</span><span class="t-num">' + t.minutes + '</span><span class="t-num">' + G.num(t.marks) + '</span>' +
-          '<div class="t-act"><a class="btn small" href="exam.html?t=' + encodeURIComponent(t.id) + '">' + G.t(run && !run.done ? 'resume' : 'start') + '</a></div></div>';
-      }).join('');
-    var cta = document.getElementById('heroStart');
-    if (cta && list.length) cta.href = 'exam.html?t=' + encodeURIComponent(list[0].id);
+  function tabs(d) {
+    var cats = d.categories.filter(function (c) { return G.examsIn(d, c.id).length; });
+    document.getElementById('catTabs').innerHTML = cats.map(function (c) { return '<button type="button" class="chip" role="tab" data-tab="' + c.id + '" aria-pressed="' + (c.id === tab ? 'true' : 'false') + '">' + G.esc(G.pick(c.name)) + '</button>'; }).join('');
+    var list = G.examsIn(d, tab);
+    list.sort(function (a, b) { return (b.pop ? 1 : 0) - (a.pop ? 1 : 0); });
+    document.getElementById('examGrid').innerHTML = list.map(function (e) { return G.examCard(d, e); }).join('');
   }
-  function render() { if (cat) { renderIndex(cat); renderLatest(cat); } demoPaint(); }
-
+  function render() {
+    if (!data) { demoPaint(); return; }
+    stats(data); tabs(data);
+    document.getElementById('latest').innerHTML = data.tests.slice(0, 6).map(G.testCard).join('');
+    document.getElementById('popular').innerHTML = data.exams.filter(function (e) { return e.pop; }).slice(0, 12).map(function (e) { return G.examCard(data, e); }).join('');
+    var cta = document.getElementById('heroStart'); if (cta && data.tests.length) cta.href = 'exam.html?t=' + encodeURIComponent(data.tests[0].id);
+    demoPaint();
+  }
   G.chrome('home');
   demoInit();
-  G.loadCatalog().then(function (c) { cat = c; render(); }).catch(function () {
-    var n = document.getElementById('loadErr'); if (n) { n.hidden = false; n.textContent = G.t('load_err'); }
-  });
+  document.getElementById('catTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b && data) { tab = b.getAttribute('data-tab'); tabs(data); } });
+  G.loadExams().then(function (d) { data = d; render(); G.bindSearch(document.getElementById('heroQ'), document.getElementById('heroSugg'), function () { return Promise.resolve(data); }); }).catch(function () { G.fail(); });
   document.addEventListener('gs:lang', render);
 })();

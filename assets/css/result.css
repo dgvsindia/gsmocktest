@@ -1,8 +1,8 @@
 .res-head { padding: 36px 0 8px; }
 .res-head .who { color: var(--muted); margin-top: 6px; }
-.res-head h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.res-head h1 { font-weight: 700; font-size: clamp(1.6rem, 3vw, 2.3rem); }
 .res-top { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 26px 0 34px; border-bottom: 1px solid var(--line); }
-.big { font-family: var(--display); font-size: clamp(3rem, 8vw, 5.2rem); line-height: 1; letter-spacing: -1px; }
+.big { font-weight: 700; font-size: clamp(3rem, 8vw, 5.2rem); line-height: 1; letter-spacing: -1px; }
 .big small { font-family: var(--body); font-size: 1.1rem; color: var(--muted); letter-spacing: 0; margin-left: 8px; }
 .verdict { margin-top: 14px; color: var(--ink-soft); max-width: 30rem; }
 .split { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--line-soft); margin-top: 22px; max-width: 34rem; }
@@ -15,7 +15,7 @@
 .stats .g { color: var(--green); } .stats .r { color: var(--red); }
 @media (max-width: 860px) { .res-top { grid-template-columns: 1fr; gap: 24px; } }
 .res-sec { padding: 30px 0 6px; }
-.res-sec h2, .review-head h2 { font-family: var(--display); font-weight: 400; font-size: 1.6rem; margin-bottom: 14px; }
+.res-sec h2, .review-head h2 { font-weight: 700; font-size: 1.6rem; margin-bottom: 14px; }
 .tbl-wrap { overflow-x: auto; }
 .rtable { width: 100%; border-collapse: collapse; min-width: 560px; }
 .rtable th, .rtable td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); }

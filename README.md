@@ -1,12 +1,46 @@
 # GS Mock Test
 
-Free mock tests for Indian government exams (SSC, UPSC, Banking, Railway, Police, State PSC, Teaching).
-The test screen follows the computer-based tests used in real exams: instructions page, countdown timer,
-section tabs, question palette with five statuses, Mark for Review, negative marking, optional section-wise
-timers, submit summary, result analysis and solutions. Hindi and English on every page and every question.
+A Testbook-style website with free mock tests for every Indian government exam (SSC, UPSC, Banking, Railway, Defence, Police, State PSC, State Govt Jobs, Teaching, Engineering, Judiciary, Medical and other central exams). Font: Poppins. Hindi and English on every page and every question.
 
-It is a plain static site: HTML, CSS and JavaScript. No build step, no server, no database.
-Attempts are saved in the visitor's browser (localStorage).
+It is a plain static site: HTML, CSS and JavaScript. No build step, no server, no database. Attempts are saved in the visitor's browser (localStorage).
+
+## What is on the site
+
+| Page | What it does |
+|---|---|
+| `index.html` | Home: search, category tabs, popular exams, free tests, FAQ |
+| `exams.html` | Directory of all 139 exams, with search and category filter |
+| `exam-info.html?e=ssc-cgl` | One page per exam: overview, pattern, syllabus, mock tests, FAQs |
+| `test-series.html` | Mock tests grouped exam by exam |
+| `tests.html` | All tests with search and filters |
+| `exam.html` / `result.html` | CBT-style test screen and result analysis with solutions |
+| `quiz.html` | Free 10-question quizzes by subject, built from all test questions |
+| `notes.html` | Short study notes (`data/notes.json`) |
+| `attempts.html` | Saved attempts |
+| `about`, `contact`, `privacy`, `terms`, `disclaimer` | Company pages (templates: review before going live) |
+
+## Settings to change first
+
+- `assets/js/config.js`: your site name and contact email.
+- `data/exams.json` holds exam patterns and official website names. They follow commonly published patterns; check them against each year's notification and fix anything that has changed.
+
+## Edit the exam catalogue
+
+Exams, categories, patterns and syllabus topics live in `tools/exam_list.py` and `tools/exam_meta.py`. After editing run:
+
+```
+python tools/build_exams.py
+```
+
+This rewrites `data/exams.json` and `data/categories.json`. One line in `exam_list.py` is one exam.
+
+## Add a mock test to an exam
+
+1. Copy `data/tests/_template.json` to `data/tests/<test-id>.json` (file name = `id`).
+2. In `meta` set `cat`, `exam` and `examId` (the exam's id from `exam_list.py`, for example `ssc-cgl`). The test then appears on that exam's page and in its test series.
+3. Run `python tools/build_index.py`.
+
+Use `python tools/build_sitemap.py https://yourdomain.com` to create `sitemap.xml` and `robots.txt`.
 
 ## Publish on GitHub Pages (no domain needed yet)
 
@@ -27,14 +61,7 @@ All links in the site are relative, so it works on that address and later on you
    - `CNAME` record for `www` pointing to `YOUR-USERNAME.github.io`
 3. When GitHub finishes checking DNS, tick *Enforce HTTPS* in *Settings > Pages*.
 
-## Add a new test
-
-1. Copy `data/tests/_template.json` to `data/tests/<test-id>.json`. Keep the file name the same as the `id` inside.
-2. Fill in the sections and questions. `a` is the index of the correct option (0 = first, 3 = fourth).
-   `hi` text is optional; if it is missing the English text is shown.
-3. Rebuild the list: `python tools/build_index.py` (needs Python 3 only). This rewrites `data/index.json`.
-   Without Python, add the test by hand to `data/index.json` using the existing entries as a pattern.
-4. Commit and push. The test appears on the home page and in All tests.
+## Test file fields (reference)
 
 Useful fields in a test file:
 
